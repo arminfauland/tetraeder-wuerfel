@@ -4,10 +4,14 @@ Erzeugt eine MP4-Datei in der sich der Tetraeder langsam um 360° dreht.
 """
 
 import os
+import glob
 import numpy as np
 import trimesh
 import matplotlib
 matplotlib.use('Agg')
+matplotlib.rcParams['animation.ffmpeg_path'] = next(
+    iter(glob.glob(r"C:\Users\armin\AppData\Local\Microsoft\WinGet\Packages\*FFmpeg*\*\bin\ffmpeg.exe")),
+    'ffmpeg')
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from matplotlib.animation import FuncAnimation, FFMpegWriter, PillowWriter
@@ -16,8 +20,8 @@ STL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tetrahedron
 OUTPUT_GIF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tetrahedron.gif")
 OUTPUT_MP4 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tetrahedron.mp4")
 
-FRAMES = 120       # Anzahl Frames
-DURATION_S = 8.0   # Video-Dauer in Sekunden
+FRAMES = 300       # Anzahl Frames
+DURATION_S = 20.0  # Video-Dauer in Sekunden (langsamer)
 FPS = FRAMES / DURATION_S
 
 
@@ -44,9 +48,14 @@ def main():
         ax.clear()
         ax.set_facecolor('#1a1a2e')
 
-        # Rotation
+        # Rotation: 360° Azimut + Elevation von oben nach unten und zurueck
+        # Phase 0-25%: von oben (30°) langsam runter auf Augenhoehe (0°)
+        # Phase 25-50%: weiter runter bis unter den Tetraeder (-40°)
+        # Phase 50-75%: wieder hoch auf Augenhoehe (0°)
+        # Phase 75-100%: zurueck nach oben (30°)
+        t = frame / FRAMES
         angle = frame * 360.0 / FRAMES
-        elev = 20 + 15 * np.sin(np.radians(angle * 0.7))
+        elev = 30 * np.cos(2 * np.pi * t) - 10 * np.sin(4 * np.pi * t)
         ax.view_init(elev=elev, azim=angle)
 
         # Faces zeichnen
@@ -74,7 +83,7 @@ def main():
                                        linewidths=0.3)
         ax.add_collection3d(collection)
 
-        lim = max_extent * 1.2
+        lim = max_extent * 0.75
         ax.set_xlim(-lim, lim)
         ax.set_ylim(-lim, lim)
         ax.set_zlim(-lim, lim)
